@@ -5,7 +5,7 @@ const LEAD_STATUSES = ['nuevo', 'conversacion', 'cotizado', 'ganado', 'perdido']
 const LEAD_LINES = ['modular', 'prefab'];
 const LEAD_BUSCA = ['Vivienda permanente', 'Segunda vivienda o cabaña', 'Ampliar mi casa actual', 'Local, bodega u oficina', 'Aún no lo defino'];
 const LEAD_FUENTE = ['Google', 'Instagram o Facebook', 'Recomendación', 'Letrero u obra', 'Otro'];
-const LEAD_TIPO = ['Modular', 'A medida', 'Prefabricada', 'Ampliación', 'No sé aún'];
+const LEAD_TIPO = ['Modular', 'A medida', 'Prefabricada', 'Ampliación'];
 const LEAD_TERRENO = ['Sí, listo', 'En compra', 'Aún no'];
 const LEAD_PLAZO = ['Lo antes posible', '1 a 3 meses', '3 a 6 meses', 'Solo explorando'];
 
@@ -152,9 +152,6 @@ function create_lead($body) {
 
 function normalize_public_lead($body) {
     $tipo = one_of($body['tipo'] ?? '', LEAD_TIPO);
-    if ($tipo === '') {
-        $tipo = 'No sé aún';
-    }
     $line = one_of($body['line'] ?? '', LEAD_LINES);
     if ($line === '') {
         $line = ($tipo === 'Modular') ? 'modular' : 'prefab';
@@ -178,11 +175,8 @@ function normalize_public_lead($body) {
     if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         return ['error' => 'Revisa el formato de tu correo electrónico.'];
     }
-    if ($phone !== '' && (strlen($phone) < 8 || strlen($phone) > 15)) {
+    if (strlen($phone) < 8 || strlen($phone) > 15) {
         return ['error' => 'Ingresa un teléfono válido (mínimo 8 dígitos).'];
-    }
-    if ($phone === '' && $email === '') {
-        return ['error' => 'Déjanos un teléfono o un correo para poder responderte.'];
     }
     if ($comuna === '') {
         $comuna = 'Por definir';

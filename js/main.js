@@ -29,7 +29,6 @@ const TIPOS = [
   { value: 'Modular', label: 'Casa modular' },
   { value: 'A medida', label: 'Casa a medida' },
   { value: 'Ampliación', label: 'Ampliación' },
-  { value: 'No sé aún', label: 'No sé aún' },
 ];
 
 const TERRENOS = ['Sí, listo', 'En compra', 'Aún no'];
@@ -188,7 +187,7 @@ function buildSimpleFormMarkup(prefix, opts) {
 
     <div class="form-field">
       <span class="form-label">¿Qué estás buscando? <span class="form-opt">(opcional)</span></span>
-      <div class="simple-chips" role="group" aria-label="Tipo de proyecto">
+      <div class="simple-chips simple-chips--3" role="group" aria-label="Tipo de proyecto">
         ${TIPOS.map((t) => `<button type="button" class="simple-chip${presetTipo === t.value ? ' is-active' : ''}" data-simple-field="tipo" data-simple-value="${t.value}" aria-pressed="${presetTipo === t.value ? 'true' : 'false'}">${t.label}</button>`).join('')}
       </div>
     </div>
@@ -199,23 +198,16 @@ function buildSimpleFormMarkup(prefix, opts) {
         <input class="form-input" type="text" id="${prefix}-nombre" name="nombre" placeholder="Tu nombre" autocomplete="name" required />
       </div>
       <div class="form-field">
-        <label class="form-label" for="${prefix}-comuna">Comuna o sector</label>
-        <select class="form-select" id="${prefix}-comuna" name="comuna">
-          ${buildComunaOptions(presetComuna)}
-        </select>
+        <label class="form-label" for="${prefix}-phone">Teléfono / WhatsApp</label>
+        <input class="form-input" type="tel" id="${prefix}-phone" name="phone" inputmode="tel" placeholder="+56 9 1234 5678" autocomplete="tel" required />
       </div>
     </div>
 
-    <p class="simple-contact-hint">Déjanos tu teléfono o correo (al menos uno) para responderte:</p>
-    <div class="form-row">
-      <div class="form-field">
-        <label class="form-label" for="${prefix}-phone">Teléfono / WhatsApp</label>
-        <input class="form-input" type="tel" id="${prefix}-phone" name="phone" inputmode="tel" placeholder="+56 9 1234 5678" autocomplete="tel" />
-      </div>
-      <div class="form-field">
-        <label class="form-label" for="${prefix}-email">Correo electrónico</label>
-        <input class="form-input" type="email" id="${prefix}-email" name="email" placeholder="nombre@correo.cl" autocomplete="email" />
-      </div>
+    <div class="form-field">
+      <label class="form-label" for="${prefix}-comuna">Comuna o sector</label>
+      <select class="form-select" id="${prefix}-comuna" name="comuna">
+        ${buildComunaOptions(presetComuna)}
+      </select>
     </div>
 
     <div class="form-field">
@@ -240,7 +232,7 @@ function buildSimpleFormMarkup(prefix, opts) {
     <button type="submit" class="btn btn-primary simple-submit-btn" id="${prefix}-submit">
       Solicitar cotización
     </button>
-    <p class="simple-form-footnote">Sin spam ni compromiso. Respondemos directo a tu teléfono o correo.</p>
+    <p class="simple-form-footnote">Sin spam ni compromiso. Te respondemos directo a tu teléfono o WhatsApp.</p>
   </form>
 
   <div class="simple-lead-success" id="${prefix}-success" hidden>
@@ -310,15 +302,12 @@ function wireSimpleForm(prefix, stateObj, opts) {
     const nombreEl = document.getElementById(`${prefix}-nombre`);
     const comunaEl = document.getElementById(`${prefix}-comuna`);
     const phoneEl = document.getElementById(`${prefix}-phone`);
-    const emailEl = document.getElementById(`${prefix}-email`);
     const detalleEl = document.getElementById(`${prefix}-detalle`);
     const webEl = document.getElementById(`${prefix}-web`);
 
     const nombre = (nombreEl?.value || '').trim();
     const comuna = (comunaEl?.value || '').trim();
-    const phoneRaw = phoneEl?.value || '';
-    const phone = phoneRaw.replace(/\D/g, '');
-    const email = (emailEl?.value || '').trim();
+    const phone = (phoneEl?.value || '').replace(/\D/g, '');
     const detalle = (detalleEl?.value || '').trim();
     const website = webEl?.value || '';
 
@@ -326,27 +315,19 @@ function wireSimpleForm(prefix, stateObj, opts) {
       showError('Escribe tu nombre para saber cómo dirigirnos a ti.', nombreEl);
       return;
     }
-    if (phone && (phone.length < 8 || phone.length > 15)) {
-      showError('Ingresa un teléfono válido (mínimo 8 dígitos) o déjalo vacío si prefieres correo.', phoneEl);
-      return;
-    }
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      showError('Revisa el formato de tu correo electrónico.', emailEl);
-      return;
-    }
-    if (!phone && !email) {
-      showError('Déjanos un teléfono o un correo electrónico para poder responderte.', phoneEl);
+    if (phone.length < 8 || phone.length > 15) {
+      showError('Ingresa un teléfono válido (mínimo 8 dígitos) para poder contactarte.', phoneEl);
       return;
     }
 
-    const tipo = stateObj.tipo || 'No sé aún';
+    const tipo = stateObj.tipo || '';
     const line = tipo === 'Modular' ? 'modular' : 'prefab';
     const payload = {
       line,
       tipo,
       nombre,
       apellido: '',
-      email,
+      email: '',
       phone,
       busca: '',
       fuente: '',
@@ -376,17 +357,12 @@ function wireSimpleForm(prefix, stateObj, opts) {
         throw new Error(data.error || 'No se pudo enviar la solicitud. Intenta nuevamente.');
       }
 
-      trackEvent('generate_lead', { tipo, comuna: payload.comuna, line, source: prefix });
-      trackEvent('cotizador_submit', { tipo, comuna: payload.comuna, line });
+      trackEvent('generate_lead', { tipo: tipo || 'general', comuna: payload.comuna, line, source: prefix });
+      trackEvent('cotizador_submit', { tipo: tipo || 'general', comuna: payload.comuna, line });
 
-      const via = phone && email
-        ? 'a tu teléfono o correo'
-        : phone
-          ? 'al teléfono indicado'
-          : 'a tu correo';
       const successText = document.getElementById(`${prefix}-success-text`);
       if (successText) {
-        successText.textContent = `Gracias, ${nombre}. Recibimos tu solicitud y te contactaremos ${via} a la brevedad.`;
+        successText.textContent = `Gracias, ${nombre}. Recibimos tu solicitud y te contactaremos al teléfono indicado a la brevedad.`;
       }
       form.hidden = true;
       successBox.hidden = false;
