@@ -1,9 +1,9 @@
 'use strict';
 
-/* Números de cada línea: deben coincidir con LINES en js/main.js. */
 const LINES = {
-  modular: { label: 'Casas modulares', phone: '+56 9 7716 4000' },
-  prefab: { label: 'A medida y ampliaciones', phone: '+56 9 9428 4048' },
+  all: { label: 'Todas las solicitudes' },
+  modular: { label: 'Casas modulares' },
+  prefab: { label: 'A medida y ampliaciones' },
 };
 
 const STATUSES = [
@@ -40,7 +40,7 @@ const TERRENO = {
 const state = {
   token: '',
   leads: [],
-  line: 'modular',
+  line: 'all',
   filter: 'todos',
   query: '',
   openId: '',
@@ -75,9 +75,10 @@ function intlPhone(phone) {
 
 function prettyPhone(phone) {
   const d = digits(phone);
+  if (!d) return '';
   const local = d.startsWith('56') ? d.slice(2) : d;
   if (local.length === 9) return '+56 ' + local.slice(0, 1) + ' ' + local.slice(1, 5) + ' ' + local.slice(5);
-  return d ? '+' + intlPhone(phone) : '';
+  return '+' + intlPhone(phone);
 }
 
 function stamp(lead) {
@@ -104,7 +105,7 @@ function fullName(lead) {
 function haystack(lead) {
   return [
     lead.nombre, lead.apellido, lead.email, lead.phone, lead.comuna,
-    lead.detalle, lead.busca, lead.fuente, lead.estilo, lead.note, lead.layoutNote,
+    lead.tipo, lead.detalle, lead.busca, lead.fuente, lead.estilo, lead.note, lead.layoutNote,
   ].join(' ').toLowerCase();
 }
 
@@ -120,6 +121,7 @@ function matchesFilter(lead) {
 }
 
 function ofLine(line) {
+  if (line === 'all') return state.leads;
   return state.leads.filter((lead) => lead.line === line);
 }
 
@@ -173,7 +175,7 @@ async function boot() {
     showApp();
     await loadLeads();
   } catch (err) {
-    showLogin('No pude abrir el seguimiento. Revisa la conexión.');
+    showLogin('No pude abrir el dashboard. Revisa la conexión.');
   }
 }
 
@@ -207,17 +209,21 @@ function renderFilters() {
 }
 
 function renderSwitch() {
-  ['modular', 'prefab'].forEach((line) => {
+  ['all', 'modular', 'prefab'].forEach((line) => {
     const rows = ofLine(line);
     const fresh = rows.filter((lead) => lead.status === 'nuevo').length;
     $('count-' + line).textContent = String(fresh);
-    $('sub-' + line).textContent = fresh === 1 ? 'sin revisar' : 'sin revisar · ' + rows.length + ' en total';
+    $('sub-' + line).textContent = fresh === 1
+      ? 'sin revisar · ' + rows.length + ' total'
+      : 'sin revisar · ' + rows.length + ' total';
     const tab = $('tab-' + line);
     const on = state.line === line;
     tab.setAttribute('aria-selected', on ? 'true' : 'false');
   });
-  const meta = LINES[state.line];
-  $('inbox-note').textContent = 'Bandeja de ' + meta.label.toLowerCase() + '. El mensaje de la web llegó al ' + meta.phone + '. Aquí queda el contacto aunque no haya llegado a enviar el chat.';
+  const note = state.line === 'all'
+    ? 'Vista general de todos los contactos recibidos desde el formulario web y notificados a eduardorojas@outlook.cl.'
+    : 'Filtrando por ' + LINES[state.line].label.toLowerCase() + '.';
+  $('inbox-note').textContent = note;
 }
 
 function renderMetrics() {
@@ -227,16 +233,24 @@ function renderMetrics() {
   $('metric-week').textContent = String(rows.filter((lead) => stamp(lead) >= weekAgo).length);
   $('metric-open').textContent = String(rows.filter((lead) => lead.status === 'conversacion' || lead.status === 'cotizado').length);
   const pending = state.leads.filter((lead) => lead.status === 'nuevo').length;
-  document.title = pending ? '(' + pending + ') Seguimiento · PrefabCoquimbo' : 'Seguimiento · PrefabCoquimbo';
+  document.title = pending ? '(' + pending + ') Solicitudes · PrefabCoquimbo' : 'Solicitudes · PrefabCoquimbo';
 }
 
 function waHref(lead) {
   let topic = 'casa prefabricada a medida';
   if (lead.line === 'modular' || lead.tipo === 'Modular') topic = 'casa modular';
   else if (lead.tipo === 'Ampliación') topic = 'ampliación';
-  const text = 'Hola ' + lead.nombre + ', te escribo de PrefabCoquimbo por tu consulta de ' +
-    topic + ' en ' + lead.comuna + '.';
+  const where = lead.comuna && lead.comuna !== 'Por definir' ? ' en ' + lead.comuna : '';
+  const text = 'Hola ' + lead.nombre + ', te escribo de PrefabCoquimbo por tu solicitud de ' + topic + where + '.';
   return 'https://wa.me/' + intlPhone(lead.phone) + '?text=' + encodeURIComponent(text);
+}
+
+function mailHref(lead) {
+  const topic = lead.tipo || 'cotización';
+  const where = lead.comuna && lead.comuna !== 'Por definir' ? ' en ' + lead.comuna : '';
+  const subject = 'Respuesta PrefabCoquimbo — ' + topic + where;
+  const body = 'Hola ' + lead.nombre + ',\n\nGracias por escribirnos por tu proyecto de ' + topic + where + '.\n\n';
+  return 'mailto:' + encodeURIComponent(lead.email) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
 }
 
 function addFact(dl, label, value) {
@@ -258,19 +272,24 @@ function renderLead(lead) {
   const chips = el('div', 'chips');
   const statusLabel = STATUSES.find((row) => row[0] === lead.status);
   chips.appendChild(el('span', 'pill pill-' + (lead.status || 'nuevo'), statusLabel ? statusLabel[1] : 'Nuevo'));
+  if (lead.tipo) chips.appendChild(el('span', 'pill pill-type', lead.tipo));
   if (hot && lead.status === 'nuevo') chips.appendChild(el('span', 'flag', 'Urgente'));
   if (lead.recontacto) chips.appendChild(el('span', 'flag flag-again', 'Escribió de nuevo'));
   top.appendChild(chips);
   const when = el('time', 'when', relative(lead.resubmittedAt || lead.createdAt));
   when.dateTime = lead.resubmittedAt || lead.createdAt || '';
-  when.title = whenFmt.format(new Date(lead.createdAt));
+  when.title = lead.createdAt ? whenFmt.format(new Date(lead.createdAt)) : '';
   top.appendChild(when);
   toggle.appendChild(top);
 
   toggle.appendChild(el('h2', '', fullName(lead)));
-  toggle.appendChild(el('p', 'lead-phone', prettyPhone(lead.phone)));
-  toggle.appendChild(el('p', 'lead-meta', [lead.comuna, lead.busca].filter(Boolean).join(' · ')));
-  toggle.appendChild(el('p', 'lead-meta', [TERRENO[lead.terreno] || lead.terreno, lead.plazo].filter(Boolean).join(' · ')));
+
+  const contactLine = [prettyPhone(lead.phone), lead.email].filter(Boolean).join(' · ');
+  if (contactLine) toggle.appendChild(el('p', 'lead-phone', contactLine));
+
+  const metaParts = [lead.comuna, TERRENO[lead.terreno] || lead.terreno, lead.plazo, lead.busca].filter(Boolean);
+  if (metaParts.length) toggle.appendChild(el('p', 'lead-meta', metaParts.join(' · ')));
+
   if (!open && lead.detalle) toggle.appendChild(el('p', 'excerpt', lead.detalle));
 
   toggle.addEventListener('click', () => {
@@ -282,15 +301,19 @@ function renderLead(lead) {
   const body = el('div', 'lead-body');
   body.hidden = !open;
   if (open) {
-    body.appendChild(el('p', 'detail', lead.detalle));
+    if (lead.detalle) body.appendChild(el('p', 'detail', lead.detalle));
     const facts = el('dl', 'facts');
-    addFact(facts, 'Email', lead.email);
     addFact(facts, 'Teléfono', prettyPhone(lead.phone));
-    addFact(facts, 'Estilo', lead.estilo);
+    addFact(facts, 'Email', lead.email);
     addFact(facts, 'Tipo', lead.tipo);
-    addFact(facts, 'Nos conoció', lead.fuente);
+    addFact(facts, 'Comuna', lead.comuna);
+    addFact(facts, 'Terreno', TERRENO[lead.terreno] || lead.terreno);
+    addFact(facts, 'Plazo', lead.plazo);
+    addFact(facts, 'Uso', lead.busca);
+    addFact(facts, 'Formato / Diseño', lead.layoutNote || lead.estilo);
     addFact(facts, 'Llegó desde', PAGES[lead.page] || lead.page);
-    addFact(facts, 'Módulos', lead.layoutNote);
+    addFact(facts, 'Fecha', lead.createdAt ? whenFmt.format(new Date(lead.createdAt)) : '');
+    addFact(facts, 'Aviso por mail', lead.mailNotified ? 'Enviado a eduardorojas@outlook.cl' : 'No confirmado (' + (lead.mailError || 'revisar SMTP/mail') + ')');
     body.appendChild(facts);
 
     const statusRow = el('div', 'status-row');
@@ -318,23 +341,40 @@ function renderLead(lead) {
     body.appendChild(noteStatus);
 
     const actions = el('div', 'actions');
-    const wa = el('a', 'btn btn-wa', 'WhatsApp al cliente');
-    wa.href = waHref(lead);
-    wa.target = '_blank';
-    wa.rel = 'noopener noreferrer';
-    const call = el('a', 'btn btn-call', 'Llamar');
-    call.href = 'tel:+' + intlPhone(lead.phone);
-    const copy = el('button', 'btn btn-quiet', 'Copiar teléfono');
-    copy.type = 'button';
-    copy.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(prettyPhone(lead.phone));
-        copy.textContent = 'Copiado';
-      } catch (err) {
-        copy.textContent = prettyPhone(lead.phone);
-      }
-    });
-    actions.append(wa, call, copy);
+    if (digits(lead.phone)) {
+      const wa = el('a', 'btn btn-wa', 'WhatsApp al cliente');
+      wa.href = waHref(lead);
+      wa.target = '_blank';
+      wa.rel = 'noopener noreferrer';
+      const call = el('a', 'btn btn-call', 'Llamar');
+      call.href = 'tel:+' + intlPhone(lead.phone);
+      const copy = el('button', 'btn btn-quiet', 'Copiar teléfono');
+      copy.type = 'button';
+      copy.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(prettyPhone(lead.phone));
+          copy.textContent = 'Teléfono copiado';
+        } catch (err) {
+          copy.textContent = prettyPhone(lead.phone);
+        }
+      });
+      actions.append(wa, call, copy);
+    }
+    if (lead.email) {
+      const mail = el('a', 'btn btn-mail', 'Responder por correo');
+      mail.href = mailHref(lead);
+      const copyMail = el('button', 'btn btn-quiet', 'Copiar correo');
+      copyMail.type = 'button';
+      copyMail.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(lead.email);
+          copyMail.textContent = 'Correo copiado';
+        } catch (err) {
+          copyMail.textContent = lead.email;
+        }
+      });
+      actions.append(mail, copyMail);
+    }
     body.appendChild(actions);
 
     const zone = el('div', 'danger-zone');
@@ -358,21 +398,10 @@ function renderList() {
   list.replaceChildren();
   if (!rows.length) {
     const box = el('div', 'empty');
-    const other = state.line === 'modular' ? 'prefab' : 'modular';
-    const elsewhere = query && ofLine(other).some((lead) => matchesQuery(lead, query));
-    if (elsewhere) {
-      box.appendChild(el('p', '', 'Ese contacto está en ' + LINES[other].label.toLowerCase() + '.'));
-      const jump = el('button', 'btn btn-ink', 'Ver ' + LINES[other].label.toLowerCase());
-      jump.type = 'button';
-      jump.addEventListener('click', () => {
-        state.line = other;
-        render();
-      });
-      box.appendChild(jump);
-    } else if (!ofLine(state.line).length) {
-      box.textContent = 'Todavía no hay clientes de ' + LINES[state.line].label.toLowerCase() + '. Aparecen cuando completan el formulario y se abre WhatsApp.';
+    if (!ofLine(state.line).length) {
+      box.textContent = 'Todavía no hay solicitudes en esta bandeja. Aparecen aquí apenas alguien envíe el formulario de la web.';
     } else {
-      box.textContent = 'Nada con ese filtro.';
+      box.textContent = 'No hay contactos que coincidan con ese filtro.';
     }
     list.appendChild(box);
     return;

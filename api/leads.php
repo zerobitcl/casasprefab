@@ -6,7 +6,6 @@ const LEAD_LINES = ['modular', 'prefab'];
 const LEAD_BUSCA = ['Vivienda permanente', 'Segunda vivienda o cabaña', 'Ampliar mi casa actual', 'Local, bodega u oficina', 'Aún no lo defino'];
 const LEAD_FUENTE = ['Google', 'Instagram o Facebook', 'Recomendación', 'Letrero u obra', 'Otro'];
 const LEAD_TIPO = ['Modular', 'A medida', 'Prefabricada', 'Ampliación', 'No sé aún'];
-const LEAD_COMUNA = ['La Serena', 'Coquimbo', 'Ovalle', 'Vicuña', 'Valle del Elqui', 'Limarí', 'Monte Patria', 'Illapel', 'Los Vilos', 'Pichidangui', 'Tongoy', 'Guanaqueros', 'Morrillos', 'La Higuera', 'Otra comuna'];
 const LEAD_TERRENO = ['Sí, listo', 'En compra', 'Aún no'];
 const LEAD_PLAZO = ['Lo antes posible', '1 a 3 meses', '3 a 6 meses', 'Solo explorando'];
 
@@ -61,7 +60,7 @@ function prune_old(&$leads) {
 
 function create_lead($body) {
     if (!rate_allow('lead', 20, 3600)) {
-        json_out(429, ['ok' => false, 'error' => 'Demasiados envíos desde esta red']);
+        json_out(429, ['ok' => false, 'error' => 'Demasiados envíos desde esta red. Intenta en unos minutos.']);
     }
 
     /* Misma respuesta que un envío real: no confirmamos que el campo trampa funcionó. */
@@ -77,7 +76,7 @@ function create_lead($body) {
     $now = gmdate('c');
     $result = with_leads(function (&$data) use ($lead, $now) {
         prune_old($data['leads']);
-        $match = find_recent($data['leads'], $lead['phone'], $lead['line']);
+        $match = find_recent($data['leads'], $lead['phone'], $lead['email'], $lead['line']);
         if ($match['index'] !== null) {
             $prev = $data['leads'][$match['index']];
             $fresh = $lead;
@@ -86,6 +85,7 @@ function create_lead($body) {
             $fresh['status'] = $prev['status'] ?? 'nuevo';
             $fresh['note'] = $prev['note'] ?? '';
             $fresh['updatedAt'] = $now;
+            $fresh['mailNotified'] = !empty($prev['mailNotified']);
             if ($match['kind'] === 'again') {
                 $fresh['recontacto'] = true;
                 $fresh['resubmittedAt'] = $now;
@@ -97,7 +97,11 @@ function create_lead($body) {
                 $fresh['resubmittedAt'] = $prev['resubmittedAt'] ?? null;
             }
             $data['leads'][$match['index']] = $fresh;
-            return ['write' => true];
+            return [
+                'write' => true,
+                'lead' => $fresh,
+                'notify' => $match['kind'] !== 'double',
+            ];
         }
 
         if (count($data['leads']) >= 3000) {
@@ -111,40 +115,78 @@ function create_lead($body) {
         $lead['note'] = '';
         $lead['recontacto'] = false;
         $lead['resubmittedAt'] = null;
+        $lead['mailNotified'] = false;
         $data['leads'][] = $lead;
-        return ['write' => true];
+        return [
+            'write' => true,
+            'lead' => $lead,
+            'notify' => true,
+        ];
     });
 
     if (!empty($result['error'])) {
         json_out(503, ['ok' => false, 'error' => $result['error']]);
     }
+
+    if (!empty($result['notify']) && !empty($result['lead'])) {
+        $mail = send_lead_notification($result['lead']);
+        $savedId = $result['lead']['id'];
+        with_leads(function (&$data) use ($savedId, $mail) {
+            foreach ($data['leads'] as $i => $item) {
+                if (($item['id'] ?? '') === $savedId) {
+                    $data['leads'][$i]['mailNotified'] = !empty($mail['ok']);
+                    if (empty($mail['ok']) && !empty($mail['error'])) {
+                        $data['leads'][$i]['mailError'] = clip($mail['error'], 180);
+                    } else {
+                        unset($data['leads'][$i]['mailError']);
+                    }
+                    return ['write' => true];
+                }
+            }
+            return ['write' => false];
+        });
+    }
+
     json_out(200, ['ok' => true]);
 }
 
 function normalize_public_lead($body) {
+    $tipo = one_of($body['tipo'] ?? '', LEAD_TIPO);
+    if ($tipo === '') {
+        $tipo = 'No sé aún';
+    }
     $line = one_of($body['line'] ?? '', LEAD_LINES);
+    if ($line === '') {
+        $line = ($tipo === 'Modular') ? 'modular' : 'prefab';
+    }
+
     $nombre = clip($body['nombre'] ?? '', 60);
     $apellido = clip($body['apellido'] ?? '', 60);
     $email = strtolower(clip($body['email'] ?? '', 120));
     $phone = preg_replace('/\D/', '', (string) ($body['phone'] ?? ''));
+
     $busca = one_of($body['busca'] ?? '', LEAD_BUSCA);
     $fuente = one_of($body['fuente'] ?? '', LEAD_FUENTE);
     $detalle = clip($body['detalle'] ?? '', 1200);
-    $tipo = one_of($body['tipo'] ?? '', LEAD_TIPO);
-    $comuna = one_of($body['comuna'] ?? '', LEAD_COMUNA);
+    $comuna = clip($body['comuna'] ?? '', 60);
     $terreno = one_of($body['terreno'] ?? '', LEAD_TERRENO);
     $plazo = one_of($body['plazo'] ?? '', LEAD_PLAZO);
 
-    if ($line === '') return ['error' => 'Línea inválida'];
-    if (strlen($nombre) < 2) return ['error' => 'Nombre incompleto'];
-    if ($email !== '' && !preg_match('/^[^\s@]+@[^\s@]+\.[^\s@]+$/', $email)) {
-        return ['error' => 'Email inválido'];
+    if (strlen($nombre) < 2) {
+        return ['error' => 'Por favor escribe tu nombre.'];
     }
-    if (strlen($phone) < 8 || strlen($phone) > 15) return ['error' => 'Teléfono inválido'];
-    if ($busca === '' || $tipo === '' || $comuna === '' || $terreno === '' || $plazo === '') {
-        return ['error' => 'Faltan datos del proyecto'];
+    if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        return ['error' => 'Revisa el formato de tu correo electrónico.'];
     }
-    if ($detalle === '') $detalle = 'Quiere que lo contacten.';
+    if ($phone !== '' && (strlen($phone) < 8 || strlen($phone) > 15)) {
+        return ['error' => 'Ingresa un teléfono válido (mínimo 8 dígitos).'];
+    }
+    if ($phone === '' && $email === '') {
+        return ['error' => 'Déjanos un teléfono o un correo para poder responderte.'];
+    }
+    if ($comuna === '') {
+        $comuna = 'Por definir';
+    }
 
     $page = clip($body['page'] ?? '', 180);
     if ($page !== '' && !preg_match('#^/[a-z0-9._/-]*$#i', $page)) {
@@ -164,17 +206,22 @@ function normalize_public_lead($body) {
         'comuna' => $comuna,
         'terreno' => $terreno,
         'plazo' => $plazo,
-        'estilo' => clip($body['estilo'] ?? '', 40),
+        'estilo' => clip($body['estilo'] ?? '', 80),
         'layoutNote' => clip($body['layoutNote'] ?? '', 500),
         'page' => $page === '' ? '/' : $page,
     ];
 }
 
-function find_recent($leads, $phone, $line) {
+function find_recent($leads, $phone, $email, $line) {
     $now = time();
     $found = ['index' => null, 'kind' => ''];
     foreach ($leads as $i => $lead) {
-        if (($lead['phone'] ?? '') !== $phone || ($lead['line'] ?? '') !== $line) {
+        if (($lead['line'] ?? '') !== $line) {
+            continue;
+        }
+        $samePhone = $phone !== '' && ($lead['phone'] ?? '') === $phone;
+        $sameEmail = $email !== '' && ($lead['email'] ?? '') === $email;
+        if (!$samePhone && !$sameEmail) {
             continue;
         }
         $created = strtotime($lead['createdAt'] ?? '');

@@ -99,6 +99,7 @@ h1 {
 .btn-ghost:hover { color: var(--ink); }
 .btn-wa { background: #128c7e; color: #fff; text-decoration: none; display: inline-flex; align-items: center; }
 .btn-call { background: var(--ink); color: #fff; text-decoration: none; display: inline-flex; align-items: center; }
+.btn-mail { background: var(--amber); color: #fff; text-decoration: none; display: inline-flex; align-items: center; }
 .btn-quiet { color: var(--muted); padding-inline: 0.2rem; }
 .btn:disabled { opacity: 0.55; cursor: progress; }
 
@@ -116,6 +117,9 @@ h1 {
   gap: 0.75rem;
   margin-top: 1.4rem;
 }
+.line-switch--3 {
+  grid-template-columns: repeat(3, 1fr);
+}
 .line-card {
   text-align: left;
   border-radius: 1.15rem;
@@ -123,6 +127,11 @@ h1 {
   border: 1px solid var(--line);
   background: rgba(255, 252, 247, 0.7);
   color: var(--ink);
+}
+.line-card.is-all[aria-selected="true"] {
+  background: var(--card);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
 }
 .line-card.is-modular[aria-selected="true"] {
   background: linear-gradient(160deg, #292524, #1c1917 70%);
@@ -270,6 +279,7 @@ h1 {
 .pill-cotizado { background: #e0e7ff; color: #312e81; }
 .pill-ganado { background: #dcfce7; color: var(--ok); }
 .pill-perdido { background: #f5f5f4; color: #a8a29e; }
+.pill-type { background: #f5f0e6; color: #57534e; }
 .flag { background: #fff7ed; color: #9a3412; }
 .flag-again { background: #fef3c7; color: #92400e; }
 

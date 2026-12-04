@@ -64,7 +64,7 @@ document.addEventListener('DOMContentLoaded', function initModularBuilder() {
   const HINTS = {
     1: 'Prueba el ancho y elige una forma. Después puedes mover, girar y agregar módulos a tu gusto.',
     2: 'Arrastra para mover · al acercarlos se pegan solos. Cambia el ancho cuando quieras.',
-    3: 'Cuando el layout te guste, envíalo por WhatsApp y te armamos la cotización.',
+    3: 'Cuando el layout te guste, envíalo en el formulario y te armamos la cotización.',
   };
 
   const TONES = ['#8C6239', '#6E655C', '#A68462', '#4E5C54', '#7A5A3A', '#8A8175'];

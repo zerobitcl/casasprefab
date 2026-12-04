@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="https://www.casasprefabricadascoquimbo.cl/images/logo.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Casas Modulares y Prefabricadas en Coquimbo" />
-  <meta name="twitter:description" content="Modulares y a medida en Coquimbo; ampliaciones en Ovalle y alrededores. Cotiza por WhatsApp." />
+  <meta name="twitter:description" content="Modulares y a medida en Coquimbo; ampliaciones en Ovalle y alrededores. Solicita tu cotización online." />
   <meta name="twitter:image" content="https://www.casasprefabricadascoquimbo.cl/images/modular-bosque.jpg" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://www.casasprefabricadascoquimbo.cl/casas-prefabricadas-coquimbo.html" />
@@ -24,7 +24,7 @@
   <link rel="preload" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" /></noscript>
   <link rel="preload" as="image" href="images/modular-bosque.webp?v=20261114a" type="image/webp" fetchpriority="high" />
-  <link rel="stylesheet" href="styles.css?v=20261114a" />
+  <link rel="stylesheet" href="styles.css?v=20261204a" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -40,7 +40,7 @@
     "@context": "https://schema.org",
     "@type": "Service",
     "name": "Casas Modulares y Prefabricadas en Coquimbo",
-    "provider": { "@type": "ProfessionalService", "name": "PrefabCoquimbo", "telephone": "+56-9-7716-4000" },
+    "provider": { "@type": "ProfessionalService", "name": "PrefabCoquimbo", "email": "contacto@casasprefabricadascoquimbo.cl" },
     "areaServed": { "@type": "City", "name": "Coquimbo", "containedInPlace": { "@type": "AdministrativeArea", "name": "Región de Coquimbo" } },
     "description": "Casas modulares llave en mano y prefabricadas a medida en Coquimbo: Peñuelas residencial, Guayacán, La Herradura, Tongoy y Morrillos. Ampliaciones en Ovalle y alrededores."
   }
@@ -59,15 +59,10 @@
       <li><a href="/#modelos" class="nav-link">Prefabricadas</a></li>
       <li><a href="casas-prefabricadas-la-serena.html" class="nav-link">La Serena</a></li>
     </ul>
-    <div class="nav-cta nav-cta-lines">
-      <a href="tel:+56977164000" class="nav-line nav-line--modular" data-line="modular" aria-label="Llamar a la línea de casas modulares">
-        <span class="nav-line-kicker">Modulares</span>
-        <span class="nav-line-name" data-line-number>+56 9 7716 4000</span>
-      </a>
-      <a href="tel:+56994284048" class="nav-line nav-line--prefab" data-line="prefab" aria-label="Llamar a la línea de casas prefabricadas">
-        <span class="nav-line-kicker">A medida</span>
-        <span class="nav-line-name" data-line-number>+56 9 9428 4048</span>
-      </a>
+    <div class="nav-cta">
+      <button type="button" class="btn btn-primary btn-cotizador-main" data-preset-comuna="Coquimbo">
+        Solicitar cotización
+      </button>
     </div>
   </nav>
 </header>
@@ -110,19 +105,14 @@
         La entrega es llave en mano y a tu medida.
       </p>
       <div class="hero-banner-actions">
-        <div class="line-pair line-pair--on-dark">
-          <a class="line-card line-card--modular" data-line="modular" href="tel:+56977164000" aria-label="Llamar a la línea de casas modulares">
-            <span class="line-card-kicker">Casas modulares</span>
-            <span class="line-card-action">Llamar <span data-line-number>+56 9 7716 4000</span></span>
-          </a>
-          <a class="line-card line-card--prefab" data-line="prefab" href="tel:+56994284048" aria-label="Llamar a la línea de casas prefabricadas">
-            <span class="line-card-kicker">A medida / Ampliaciones</span>
-            <span class="line-card-action">Llamar <span data-line-number>+56 9 9428 4048</span></span>
+        <div style="display:flex; flex-wrap:wrap; gap:0.875rem;">
+          <button type="button" class="btn btn-primary btn-primary-lg btn-cotizador-main" data-preset-comuna="Coquimbo">
+            Solicitar cotización
+          </button>
+          <a href="/#modulares" class="btn btn-outline-white btn-primary-lg">
+            Armar casa modular
           </a>
         </div>
-        <button type="button" class="btn-form-quiet btn-cotizador-main" data-preset-comuna="Coquimbo">
-          O deja tus datos y te escribimos por WhatsApp
-        </button>
       </div>
       <div class="hero-banner-trust">
         <div class="trust-item">Llave en mano desde ~$698.000 / m²</div>
@@ -149,7 +139,7 @@
           </ul>
           <div class="fork-card-actions">
             <a href="/#modulares" class="btn btn-primary">Armar mi casa modular</a>
-            <a href="tel:+56977164000" class="btn btn-secondary" data-line="modular">Llamar · <span data-line-number>+56 9 7716 4000</span></a>
+            <button type="button" class="btn btn-secondary btn-cotizador-main" data-preset-tipo="Modular" data-preset-comuna="Coquimbo">Solicitar cotización</button>
           </div>
         </div>
       </article>
@@ -164,7 +154,7 @@
           </ul>
           <div class="fork-card-actions">
             <a href="/#modelos" class="btn btn-primary">Ver formatos</a>
-            <a href="tel:+56994284048" class="btn btn-secondary" data-line="prefab">Llamar · <span data-line-number>+56 9 9428 4048</span></a>
+            <button type="button" class="btn btn-secondary btn-cotizador-main" data-preset-tipo="A medida" data-preset-comuna="Coquimbo">Solicitar cotización</button>
           </div>
         </div>
       </article>
@@ -175,11 +165,10 @@
           <ul class="fork-card-points">
             <li>2° piso, suites, quinchos</li>
             <li>Cobertura limitada a Ovalle y alrededores</li>
-            <li>Misma línea que proyectos a medida</li>
+            <li>Mismo formulario de solicitud</li>
           </ul>
           <div class="fork-card-actions">
             <button type="button" class="btn btn-primary btn-cotizador-main" data-preset-tipo="Ampliación" data-preset-comuna="Ovalle">Cotizar ampliación</button>
-            <a href="tel:+56994284048" class="btn btn-secondary" data-line="prefab">Llamar · <span data-line-number>+56 9 9428 4048</span></a>
           </div>
         </div>
       </article>
@@ -196,10 +185,10 @@
       Combina módulos de 18 a 24,5 m² con ancho configurable según requerimiento (ej. 2 m, 2,5 m, 2,8 m, 3 m, hasta 3,5 m) para Peñuelas residencial, Sindempart, Tierras Blancas, La Herradura, Guayacán, Totoralillo, Guanaqueros, Tongoy o Morrillos.
     </p>
     <p style="color:var(--slate-500); line-height:1.75; margin-bottom:2rem;">
-      Arma el layout en la web y cotiza por la línea de modulares. El ~$698.000/m² es referencial y solo para esta línea.
+      Arma el layout en la web y envía tu solicitud desde el formulario. El ~$698.000/m² es referencial y solo para esta línea.
     </p>
     <div style="display:flex; flex-wrap:wrap; gap:0.875rem;">
-      <a href="tel:+56977164000" class="btn btn-primary" data-line="modular">Llamar modulares · <span data-line-number>+56 9 7716 4000</span></a>
+      <button type="button" class="btn btn-primary btn-cotizador-main" data-preset-tipo="Modular" data-preset-comuna="Coquimbo">Cotizar modular</button>
       <a href="/#modulares" class="btn btn-secondary">Armar mi layout →</a>
     </div>
   </div>
@@ -216,7 +205,7 @@
       Cotizamos obra gruesa habitable o llave en mano — sin catálogo cerrado ni plazos de entrega sin validar.
     </p>
     <p style="color:var(--slate-500); line-height:1.75; margin-bottom:2rem;">
-      Cotización por WhatsApp de prefabricadas, con metraje y sector del terreno. Pensado para humedad marina y salinidad en sectores costeros de la comuna.
+      Solicita tu cotización online indicando metraje y sector del terreno. Pensado para humedad marina y salinidad en sectores costeros de la comuna.
     </p>
     <ul style="color:var(--slate-600); line-height:1.8; margin-bottom:2rem; padding-left:1.25rem;">
       <li>Orientación sobre permisos DOM de Coquimbo</li>
@@ -224,7 +213,7 @@
       <li>Peñuelas residencial, Guayacán, La Herradura, Tongoy, Morrillos y más</li>
     </ul>
     <div style="display:flex; flex-wrap:wrap; gap:0.875rem;">
-      <a href="tel:+56994284048" class="btn btn-primary" data-line="prefab">Llamar prefabricadas · <span data-line-number>+56 9 9428 4048</span></a>
+      <button type="button" class="btn btn-primary btn-cotizador-main" data-preset-tipo="A medida" data-preset-comuna="Coquimbo">Cotizar proyecto a medida</button>
       <a href="/#modelos" class="btn btn-secondary">Formatos a medida →</a>
     </div>
   </div>
@@ -254,7 +243,7 @@
     <h2 id="faq-coquimbo-title" style="font-size:clamp(1.375rem,2.8vw,1.75rem); margin-bottom:1.5rem;">Preguntas frecuentes en Coquimbo</h2>
     <details class="aio-detail" style="margin-bottom:0.75rem;">
       <summary class="aio-summary"><span>¿Qué conviene: modular, a medida o ampliación?</span></summary>
-      <div class="aio-body"><p>Modular si quieres módulos llave en mano que armas a tu gusto (ancho configurable hasta 3,5 m). A medida si partes de cero con diseño libre (obra gruesa o llave en mano). Ampliaciones solo en Ovalle y alrededores. Modulares tienen su número; a medida y ampliaciones comparten el de proyectos.</p></div>
+      <div class="aio-body"><p>Modular si quieres módulos llave en mano que armas a tu gusto (ancho configurable hasta 3,5 m). A medida si partes de cero con diseño libre (obra gruesa o llave en mano). Ampliaciones solo en Ovalle y alrededores.</p></div>
     </details>
     <details class="aio-detail" style="margin-bottom:0.75rem;">
       <summary class="aio-summary"><span>¿Atienden Tongoy, Morrillos o Guanaqueros?</span></summary>
@@ -275,6 +264,6 @@
   </div>
 </footer>
 
-<script src="js/main.js?v=20261114a" defer></script>
+<script src="js/main.js?v=20261204a" defer></script>
 </body>
 </html>
